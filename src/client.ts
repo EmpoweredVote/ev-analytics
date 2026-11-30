@@ -9,6 +9,7 @@ import {
   inferEnvironment,
 } from './config';
 import { type EventName, type TrackArgs } from './events';
+import { scrubTokensFromEvent } from './scrubTokens';
 
 /**
  * Whether analytics is live. False in no-op mode (no key configured) so every
@@ -83,11 +84,14 @@ function isDuplicateException(result: CaptureResult, now: number): boolean {
   return false;
 }
 
-function makeBeforeSend(
+/** Exported for tests only; not part of the package's public API (see index.ts). */
+export function makeBeforeSend(
   extra?: AnalyticsConfig['beforeSend'],
 ): (result: CaptureResult | null) => CaptureResult | null {
   return (result) => {
     if (!result) return result;
+    // First, for every event: sign-in tokens never leave the browser (F6-05).
+    scrubTokensFromEvent(result);
     if (result.event === '$exception') {
       if (NOISE_EXCEPTION_PATTERNS.some((re) => re.test(exceptionHaystack(result)))) {
         return null;

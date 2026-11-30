@@ -54,11 +54,13 @@
     "posthog-js": "^1.391.2",
     "react": "^19.0.0",
     "tsup": "^8.0.0",
-    "typescript": "^5.4.0"
+    "typescript": "^5.4.0",
+    "vitest": "^3.2.7"
   },
   "scripts": {
     "build": "tsup",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "overrides": {
     "esbuild": "^0.28.1"
