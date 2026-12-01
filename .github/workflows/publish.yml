@@ -86,6 +86,15 @@ jobs:
       - name: Publish to npm (via OIDC trusted publishing)
         run: npm publish --access public
 
+      # npm takes minutes to serve a new version after `npm publish` returns. On
+      # v0.3.1 the dispatch below fired first and all five consumer bumps failed
+      # with ETARGET. Hold the dispatch until npm serves the version.
+      - name: Wait until npm serves the new version
+        run: |
+          node .github/scripts/wait-for-npm.mjs \
+            "$(node -p "require('./package.json').name")" \
+            "${{ steps.version.outputs.version }}" 900 15
+
   dispatch:
     needs: publish
     runs-on: ubuntu-latest
