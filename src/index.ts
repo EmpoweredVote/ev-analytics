@@ -15,6 +15,7 @@ export {
   getClient,
   isFeatureEnabled,
   getFeatureFlag,
+  coarseLocationReady,
 } from './client';
 
 export type { AnalyticsConfig, AppName, Environment } from './config';

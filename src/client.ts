@@ -28,6 +28,46 @@ let enabled = false;
  */
 let superProperties: { app: AppName; environment: Environment } | null = null;
 
+/** Default for {@link AnalyticsConfig.geoUrl}: the accounts API, which every app already calls. */
+export const DEFAULT_GEO_URL = 'https://accounts-api.empowered.vote/api/geo';
+
+/**
+ * The coarse location super-properties, once fetched (ev-cto decision 0043).
+ * Kept so reset() can re-stamp them, like {@link superProperties}.
+ */
+let geoProperties: Record<string, string> | null = null;
+let geoPromise: Promise<void> = Promise.resolve();
+
+/** Only these three fields are ever registered, whatever the server returns. */
+function pickGeo(body: unknown): Record<string, string> | null {
+  if (!body || typeof body !== 'object') return null;
+  const b = body as Record<string, unknown>;
+  const out: Record<string, string> = {};
+  if (typeof b.country === 'string' && b.country) out.geo_country = b.country;
+  if (typeof b.region === 'string' && b.region) out.geo_region = b.region;
+  if (typeof b.city === 'string' && b.city) out.geo_city = b.city;
+  return Object.keys(out).length ? out : null;
+}
+
+async function attachCoarseLocation(url: string): Promise<void> {
+  if (typeof fetch !== 'function') return;
+  try {
+    const res = await fetch(url, { credentials: 'omit' });
+    if (!res.ok) return;
+    const geo = pickGeo(await res.json());
+    if (!geo || !enabled) return;
+    geoProperties = geo;
+    posthog.register(geo);
+  } catch {
+    // Location is optional: a failed lookup never affects analytics.
+  }
+}
+
+/** Resolves once the location fetch started by init() has finished (tests, and apps that want to wait). */
+export function coarseLocationReady(): Promise<void> {
+  return geoPromise;
+}
+
 /**
  * Exception signatures that are noise, not actionable bugs — never worth an
  * ingested event. Browser-extension errors are already dropped by posthog-js
@@ -152,6 +192,9 @@ export function init(config: AnalyticsConfig): void {
   posthog.register(superProperties);
 
   enabled = true;
+
+  const geoUrl = config.geoUrl ?? DEFAULT_GEO_URL;
+  if (geoUrl) geoPromise = attachCoarseLocation(geoUrl);
 }
 
 /**
@@ -189,7 +232,7 @@ export function reset(): void {
   // super-property — including app + environment. Re-stamp them so events
   // captured after this reset (e.g. the $identify fired when the next user
   // signs in) still carry app/environment instead of landing null.
-  if (superProperties) posthog.register(superProperties);
+  if (superProperties) posthog.register({ ...superProperties, ...geoProperties });
 }
 
 /** Manually capture a pageview (EV apps are SPAs; call on route change). */
