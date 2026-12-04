@@ -167,9 +167,11 @@ export function track<K extends EventName>(
 }
 
 /**
- * Associate the current (anonymous) session with a signed-in user. Pass the
- * **Connected Account UUID** (`/account/me` → `id`) so the same person stitches
- * across every EV app.
+ * Associate the current (anonymous) session with a signed-in user. Pass
+ * `/account/me` → `analytics_id` so the same person stitches across every EV
+ * app. **Never pass the account id** (`/account/me` → `id`): analytics_id is an
+ * HMAC of it that cannot be joined back to the account outside EV (ev-cto
+ * P10-02). When analytics_id is null, do not call identify.
  */
 export function identify(
   distinctId: string,

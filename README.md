@@ -65,9 +65,14 @@ file in `src/events/` and cut a release.
 ```ts
 import { identify, reset } from '@empoweredvote/analytics';
 
-// On login — pass the Connected Account UUID (/account/me → id) so the SAME
-// person stitches across landing → essentials → compass → readrank → ctc.
-identify(accountId);
+// On login — pass /account/me → analytics_id so the SAME person stitches
+// across landing → essentials → compass → readrank → treasury → ctc.
+// NEVER pass the account id (/account/me → id) or any other id the database
+// uses. analytics_id is an HMAC of the account id made by ev-accounts: stable
+// per person, but it cannot be joined back to the account outside EV
+// (ev-cto P10-02, decided 2026-12-04). If analytics_id is null, do not call
+// identify at all — never fall back to the account id.
+if (me.analytics_id) identify(me.analytics_id);
 
 // On logout — always reset so a shared device doesn't blend two people.
 reset();
