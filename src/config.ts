@@ -90,6 +90,16 @@ export interface AnalyticsConfig {
 
   /** PostHog verbose debug logging. Defaults to false. */
   debug?: boolean;
+
+  /**
+   * Where to fetch the visitor's approximate location (ev-cto decision 0043).
+   * Defaults to the accounts API's `/api/geo`, which looks the IP up on EV's own
+   * server and returns only `{ country, region, city }` — never the IP,
+   * coordinates or ZIP. init() fetches it once, without cookies, and registers
+   * `geo_country`, `geo_region`, `geo_city` as super properties. Nothing is
+   * written to the device. Pass `false` to turn it off.
+   */
+  geoUrl?: string | false;
 }
 
 /** Best-effort environment inference from the current hostname. */

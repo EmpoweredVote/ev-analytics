@@ -132,6 +132,18 @@ See `AnalyticsConfig` in [`src/config.ts`](src/config.ts). Notable defaults:
 | `captureExceptions` | `true` | error tracking on |
 | `sessionRecording` | `false` | rrweb is expensive; opt in per-app, sampled + masked |
 | `captureDeadClicks` | `false` | |
+| `geoUrl` | accounts API `/api/geo` | approximate location, see below; `false` turns it off |
+
+### Approximate visitor location (ev-cto decision 0043)
+
+`init()` fetches the accounts API's `/api/geo` once, without cookies, and registers
+`geo_country`, `geo_region` and `geo_city` as super properties, so every later event
+carries them. The API looks the visitor's IP up on EV's own server in the DB-IP City
+Lite file; no visitor data goes to any other company, and only those three fields
+come back (never the IP, coordinates or ZIP). Nothing is written to the device, so
+cookieless mode holds. Events captured in the first moment, before the answer
+arrives, have no location. Location from an IP is approximate: reliable for state,
+usually right for city. `coarseLocationReady()` resolves when the fetch finishes.
 
 ## Releasing
 
